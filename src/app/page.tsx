@@ -19,7 +19,8 @@ import {
   Cloud,
   Loader2,
   Smartphone,
-  Trash2
+  Trash2,
+  CheckCircle2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -62,8 +63,8 @@ export default function Home() {
   const { toast } = useToast();
   const [currentLabel, setCurrentLabel] = useState<LabelData>(DEFAULT_LABEL);
   const [searchQuery, setSearchQuery] = useState('');
-  const [history, setHistory] = useState<LabelData[]>([]);
   const [localLabels, setLocalLabels] = useState<LabelInstance[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Auth initialization
   useEffect(() => {
@@ -117,6 +118,7 @@ export default function Home() {
   );
 
   const selectProduct = (product: Product) => {
+    setSelectedId(null);
     setCurrentLabel({
       ...currentLabel,
       productNameEn: product.nameEn,
@@ -127,14 +129,18 @@ export default function Home() {
   };
 
   const selectSavedLabel = (label: LabelInstance) => {
+    setSelectedId(label.id);
     setCurrentLabel({
       ...label,
       packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
+    toast({
+      title: "Label Loaded",
+      description: `Loaded configuration for ${label.productNameEn}`,
+    });
   };
 
   const handlePrint = (data: LabelData) => {
-    setHistory([data, ...history].slice(0, 5));
     window.print();
   };
 
@@ -155,6 +161,7 @@ export default function Home() {
 
   const deleteLocalLabel = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (selectedId === id) setSelectedId(null);
     saveLocalLabels(localLabels.filter(l => l.id !== id));
   };
 
@@ -201,7 +208,7 @@ export default function Home() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <ScrollArea className="h-[200px] pr-4">
+            <ScrollArea className="h-[180px] pr-4">
               <div className="space-y-2">
                 {filteredProducts.map(product => (
                   <button
@@ -221,31 +228,49 @@ export default function Home() {
             </ScrollArea>
           </section>
 
-          <section className="space-y-4 pt-4">
+          <section className="space-y-4 pt-4 border-t">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
               <Smartphone className="w-4 h-4" />
               Phone Storage
             </h3>
-            <ScrollArea className="h-[180px] pr-4">
+            <ScrollArea className="h-[200px] pr-4">
               <div className="space-y-2">
                 {localLabels.length > 0 ? (
                   localLabels.map((label) => (
                     <div
                       key={label.id}
                       onClick={() => selectSavedLabel(label)}
-                      className="w-full flex items-center gap-3 p-3 rounded-lg border bg-blue-50/50 hover:bg-blue-50 hover:border-blue-200 transition-all text-xs cursor-pointer group"
+                      className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all text-xs cursor-pointer group ${selectedId === label.id ? 'bg-blue-100 border-blue-300 ring-1 ring-blue-300' : 'bg-blue-50/50 hover:bg-blue-50 border-blue-100 hover:border-blue-200'}`}
                     >
-                      <Smartphone className="w-3 h-3 text-blue-500 shrink-0" />
-                      <div className="flex-1 truncate text-left font-medium">{label.productNameEn}</div>
-                      <div className="text-muted-foreground font-mono">{label.amount.toFixed(2)}</div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10"
-                        onClick={(e) => deleteLocalLabel(label.id, e)}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
+                      <div className="flex-1 truncate text-left">
+                        <div className="font-bold flex items-center gap-1">
+                          {label.productNameEn}
+                          {selectedId === label.id && <CheckCircle2 className="w-3 h-3 text-blue-600" />}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">{label.amount.toFixed(2)} QR</div>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-primary hover:bg-primary/10 opacity-0 group-hover:opacity-100"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectSavedLabel(label);
+                            handlePrint(label);
+                          }}
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10"
+                          onClick={(e) => deleteLocalLabel(label.id, e)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
                     </div>
                   ))
                 ) : (
@@ -257,12 +282,12 @@ export default function Home() {
             </ScrollArea>
           </section>
 
-          <section className="space-y-4 pt-4">
+          <section className="space-y-4 pt-4 border-t">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
               <Cloud className="w-4 h-4" />
               Cloud Library
             </h3>
-            <ScrollArea className="h-[180px] pr-4">
+            <ScrollArea className="h-[200px] pr-4">
               <div className="space-y-2">
                 {isLabelsLoading ? (
                   <div className="flex items-center justify-center p-4">
@@ -273,11 +298,16 @@ export default function Home() {
                     <button
                       key={label.id}
                       onClick={() => selectSavedLabel(label)}
-                      className="w-full flex items-center gap-3 p-3 rounded-lg border bg-accent/5 hover:bg-accent/10 hover:border-accent transition-all text-xs"
+                      className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all text-xs group ${selectedId === label.id ? 'bg-accent/20 border-accent/40 ring-1 ring-accent/40' : 'bg-accent/5 hover:bg-accent/10 border-accent/10 hover:border-accent/20'}`}
                     >
-                      <Cloud className="w-3 h-3 text-accent shrink-0" />
-                      <div className="flex-1 truncate text-left font-medium">{label.productNameEn}</div>
-                      <div className="text-muted-foreground font-mono">{label.amount.toFixed(2)}</div>
+                      <div className="flex-1 truncate text-left">
+                        <div className="font-bold flex items-center gap-1">
+                          {label.productNameEn}
+                          {selectedId === label.id && <CheckCircle2 className="w-3 h-3 text-accent" />}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">{label.amount.toFixed(2)} QR</div>
+                      </div>
+                      <Printer className="w-4 h-4 text-accent/40 group-hover:text-accent" />
                     </button>
                   ))
                 ) : (
@@ -316,9 +346,9 @@ export default function Home() {
               <Smartphone className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-blue-700">Phone Storage Enabled</h4>
+              <h4 className="text-sm font-bold text-blue-700">Phone Storage & Quick Print</h4>
               <p className="text-xs text-blue-600 mt-1 leading-relaxed">
-                You can now save labels directly to your phone. These are stored locally in your browser and don't require an account.
+                Save configurations to your phone for instant retrieval. Use the <Printer className="w-3 h-3 inline mx-0.5" /> icon in the sidebar for rapid printing of saved items.
               </p>
             </div>
           </div>
