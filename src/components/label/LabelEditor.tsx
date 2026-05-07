@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { translateProductName } from '@/ai/flows/translate-product-name';
-import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles } from 'lucide-react';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -94,77 +94,108 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
   };
 
   return (
-    <Card className="shadow-lg border-primary/10 overflow-hidden">
+    <Card className="shadow-xl border-primary/10 overflow-hidden">
       <CardHeader className="bg-primary/5 pb-4 border-b">
         <div className="flex justify-between items-center">
           <CardTitle className="text-xl font-headline flex items-center gap-2">
             <Calculator className="w-5 h-5 text-primary" />
-            Label Configuration
+            Active Session
           </CardTitle>
+          <Badge variant="outline" className="bg-white border-accent/20 text-accent font-bold px-3 py-1">
+            <Sparkles className="w-3 h-3 mr-1" /> LIVE SYNC
+          </Badge>
         </div>
       </CardHeader>
+      
       <CardContent className="space-y-6 pt-6">
-        {/* TOTAL AMOUNT - MOVED UP */}
-        <div className="w-full bg-accent/5 p-6 rounded-2xl border border-accent/10 flex items-center justify-between shadow-sm">
-          <div>
-            <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Calculated Total</div>
-            <div className="text-5xl font-black text-accent flex items-baseline gap-2">
+        {/* TOP COMMAND BAR: TOTAL, SIZE, AND NEXT BUTTON */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-accent/5 p-4 rounded-2xl border border-accent/10 shadow-inner">
+          <div className="md:col-span-5 flex flex-col justify-center">
+            <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Estimated Total</div>
+            <div className="text-4xl font-black text-accent flex items-baseline gap-2">
               {data.amount.toFixed(2)} 
-              <span className="text-xl font-bold opacity-60">QR</span>
+              <span className="text-sm font-bold opacity-60">QR</span>
+            </div>
+            <div className="text-[10px] text-muted-foreground uppercase mt-1">
+              {data.rate.toFixed(2)} × {data.weight.toFixed(3)}
             </div>
           </div>
-          <div className="text-right space-y-1">
-            <Badge variant="outline" className="bg-white border-accent/20 text-accent font-bold px-3 py-1">
-              <Sparkles className="w-3 h-3 mr-1" /> LIVE
-            </Badge>
-            <div className="text-[10px] text-muted-foreground uppercase font-medium">
-              {data.rate.toFixed(2)} QR × {data.weight.toFixed(3)} {data.weightUnit}
-            </div>
+          
+          <div className="md:col-span-3 flex flex-col justify-center border-l border-accent/10 pl-4">
+            <Label className="text-[10px] font-black uppercase text-muted-foreground mb-2">Label Size</Label>
+            <Select
+              value={data.size.id}
+              onValueChange={(id) => {
+                const preset = LABEL_PRESETS.find(p => p.id === id);
+                if (preset) handleChange('size', preset);
+              }}
+            >
+              <SelectTrigger className="h-9 bg-white border-accent/20 text-xs">
+                <SelectValue placeholder="Size" />
+              </SelectTrigger>
+              <SelectContent>
+                {LABEL_PRESETS.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="md:col-span-4 flex items-center pl-2">
+            <Button 
+              size="lg" 
+              className="w-full h-full bg-primary hover:bg-primary/90 text-white font-black shadow-lg transition-all group"
+              onClick={() => onPrint(data)}
+            >
+              <Printer className="w-5 h-5 mr-2" />
+              NEXT: PRINT
+              <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+            </Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase text-muted-foreground">Store Name</Label>
+              <Label className="text-xs font-bold uppercase text-muted-foreground">Store Header</Label>
               <Input
-                className="font-medium"
+                className="font-medium h-9"
                 value={data.storeName}
                 onChange={(e) => handleChange('storeName', e.target.value)}
-                placeholder="Enter store name..."
+                placeholder="Store name..."
               />
             </div>
             
             <div className="space-y-2">
               <Label className="flex justify-between text-xs font-bold uppercase text-muted-foreground">
-                <span>Product (English)</span>
+                <span>Product (EN)</span>
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-6 px-2 text-[10px] text-primary hover:bg-primary/10"
+                  className="h-5 px-2 text-[10px] text-primary hover:bg-primary/10"
                   onClick={handleTranslate}
                   disabled={isTranslating}
                 >
                   <Languages className="w-3 h-3 mr-1" />
-                  {isTranslating ? 'Translating...' : 'Auto-Translate'}
+                  {isTranslating ? '...' : 'Auto'}
                 </Button>
               </Label>
               <Input
-                className="font-bold"
+                className="font-bold h-9"
                 value={data.productNameEn}
                 onChange={(e) => handleChange('productNameEn', e.target.value)}
-                placeholder="APPLE GALA FRANCE"
+                placeholder="Product Name"
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase text-muted-foreground">Product (Arabic)</Label>
+              <Label className="text-xs font-bold uppercase text-muted-foreground">Product (AR)</Label>
               <Input
                 dir="rtl"
-                className="font-bold text-lg"
+                className="font-bold text-lg h-9"
                 value={data.productNameAr}
                 onChange={(e) => handleChange('productNameAr', e.target.value)}
-                placeholder="تفاح غالا فرنسا"
+                placeholder="اسم المنتج"
               />
             </div>
           </div>
@@ -176,7 +207,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 <Input
                   type="number"
                   step="0.001"
-                  className="font-bold"
+                  className="font-bold h-9"
                   value={data.weight}
                   onChange={(e) => handleChange('weight', parseFloat(e.target.value) || 0)}
                 />
@@ -186,7 +217,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 <Input
                   type="number"
                   step="0.01"
-                  className="font-bold"
+                  className="font-bold h-9"
                   value={data.rate}
                   onChange={(e) => handleChange('rate', parseFloat(e.target.value) || 0)}
                 />
@@ -198,7 +229,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 <Label className="text-xs font-bold uppercase text-muted-foreground">Packed On</Label>
                 <Input
                   type="text"
-                  className="font-medium"
+                  className="font-medium h-9"
                   value={data.packedOn}
                   onChange={(e) => handleChange('packedOn', e.target.value)}
                 />
@@ -207,7 +238,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 <Label className="text-xs font-bold uppercase text-muted-foreground">Expiry</Label>
                 <Input
                   type="text"
-                  className="font-medium"
+                  className="font-medium h-9"
                   value={data.expiry}
                   onChange={(e) => handleChange('expiry', e.target.value)}
                 />
@@ -216,59 +247,30 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
           </div>
         </div>
 
-        <div className="pt-6 border-t space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase text-muted-foreground">Label Size Preset</Label>
-              <Select
-                value={data.size.id}
-                onValueChange={(id) => {
-                  const preset = LABEL_PRESETS.find(p => p.id === id);
-                  if (preset) handleChange('size', preset);
-                }}
-              >
-                <SelectTrigger className="w-full bg-white">
-                  <SelectValue placeholder="Select size" />
-                </SelectTrigger>
-                <SelectContent>
-                  {LABEL_PRESETS.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="flex flex-wrap gap-2 justify-end">
-              <Button variant="outline" size="sm" onClick={() => setData(initialData)} className="text-muted-foreground">
-                <RotateCcw className="w-4 h-4 mr-2" /> Reset
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => onSaveLocal?.(data)}
-                className="border-blue-200 text-blue-600 hover:bg-blue-50"
-              >
-                <Smartphone className="w-4 h-4 mr-2" /> 
-                Save to Phone
-              </Button>
-              <Button 
-                variant="default" 
-                size="sm" 
-                onClick={handleSaveCloud}
-                disabled={isSaving}
-                className="bg-accent hover:bg-accent/90"
-              >
-                <CloudUpload className="w-4 h-4 mr-2" /> 
-                {isSaving ? 'Saving...' : 'Save to Cloud'}
-              </Button>
-            </div>
-          </div>
-          
-          <div className="flex justify-center pt-2">
-            <Button size="lg" className="w-full h-16 text-xl font-bold shadow-md hover:shadow-lg transition-all" onClick={() => onPrint(data)}>
-              <Printer className="w-6 h-6 mr-2" /> Print Final Label
-            </Button>
-          </div>
+        {/* BOTTOM ACTION BUTTONS */}
+        <div className="pt-6 border-t flex flex-wrap gap-2 justify-end">
+          <Button variant="outline" size="sm" onClick={() => setData(initialData)} className="text-muted-foreground hover:bg-muted/50">
+            <RotateCcw className="w-4 h-4 mr-2" /> Reset
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => onSaveLocal?.(data)}
+            className="border-blue-200 text-blue-600 hover:bg-blue-50"
+          >
+            <Smartphone className="w-4 h-4 mr-2" /> 
+            Phone Save
+          </Button>
+          <Button 
+            variant="default" 
+            size="sm" 
+            onClick={handleSaveCloud}
+            disabled={isSaving}
+            className="bg-accent hover:bg-accent/90"
+          >
+            <CloudUpload className="w-4 h-4 mr-2" /> 
+            {isSaving ? 'Saving...' : 'Cloud Save'}
+          </Button>
         </div>
       </CardContent>
     </Card>
