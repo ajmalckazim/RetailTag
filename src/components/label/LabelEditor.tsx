@@ -23,7 +23,11 @@ interface LabelEditorProps {
 }
 
 export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: LabelEditorProps) {
-  const [data, setData] = useState<LabelData>(initialData);
+  // Ensure we have a default font size if missing from initialData
+  const [data, setData] = useState<LabelData>({
+    ...initialData,
+    productNameFontSize: initialData.productNameFontSize || 1.1
+  });
   const [isTranslating, setIsTranslating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
@@ -32,7 +36,10 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
 
   // Sync internal state when external initialData changes
   useEffect(() => {
-    setData(initialData);
+    setData({
+      ...initialData,
+      productNameFontSize: initialData.productNameFontSize || 1.1
+    });
   }, [initialData]);
 
   useEffect(() => {
@@ -174,10 +181,10 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                   <Type className="w-3 h-3" />
                   Product Font Size
                 </Label>
-                <span className="text-[10px] font-mono text-muted-foreground">{data.productNameFontSize.toFixed(1)}x</span>
+                <span className="text-[10px] font-mono text-muted-foreground">{(data.productNameFontSize || 1.1).toFixed(1)}x</span>
               </div>
               <Slider
-                value={[data.productNameFontSize]}
+                value={[data.productNameFontSize || 1.1]}
                 min={0.5}
                 max={2.5}
                 step={0.1}
@@ -304,7 +311,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
 
         {/* BOTTOM ACTION BUTTONS */}
         <div className="pt-6 border-t flex flex-wrap gap-2 justify-end">
-          <Button variant="outline" size="sm" onClick={() => setData(initialData)} className="text-muted-foreground hover:bg-muted/50">
+          <Button variant="outline" size="sm" onClick={() => setData({ ...initialData, productNameFontSize: initialData.productNameFontSize || 1.1 })} className="text-muted-foreground hover:bg-muted/50">
             <RotateCcw className="w-4 h-4 mr-2" /> Reset
           </Button>
           <Button 
