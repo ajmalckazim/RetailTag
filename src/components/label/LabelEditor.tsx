@@ -9,10 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { translateProductName } from '@/ai/flows/translate-product-name';
-import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone } from 'lucide-react';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
+import { Badge } from '@/components/ui/badge';
 
 interface LabelEditorProps {
   initialData: LabelData;
@@ -93,7 +94,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
   };
 
   return (
-    <Card className="shadow-lg border-primary/10">
+    <Card className="shadow-lg border-primary/10 overflow-hidden">
       <CardHeader className="bg-primary/5 pb-4 border-b">
         <div className="flex justify-between items-center">
           <CardTitle className="text-xl font-headline flex items-center gap-2">
@@ -103,11 +104,31 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
         </div>
       </CardHeader>
       <CardContent className="space-y-6 pt-6">
+        {/* TOTAL AMOUNT - MOVED UP */}
+        <div className="w-full bg-accent/5 p-6 rounded-2xl border border-accent/10 flex items-center justify-between shadow-sm">
+          <div>
+            <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Calculated Total</div>
+            <div className="text-5xl font-black text-accent flex items-baseline gap-2">
+              {data.amount.toFixed(2)} 
+              <span className="text-xl font-bold opacity-60">QR</span>
+            </div>
+          </div>
+          <div className="text-right space-y-1">
+            <Badge variant="outline" className="bg-white border-accent/20 text-accent font-bold px-3 py-1">
+              <Sparkles className="w-3 h-3 mr-1" /> LIVE
+            </Badge>
+            <div className="text-[10px] text-muted-foreground uppercase font-medium">
+              {data.rate.toFixed(2)} QR × {data.weight.toFixed(3)} {data.weightUnit}
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Store Name</Label>
+              <Label className="text-xs font-bold uppercase text-muted-foreground">Store Name</Label>
               <Input
+                className="font-medium"
                 value={data.storeName}
                 onChange={(e) => handleChange('storeName', e.target.value)}
                 placeholder="Enter store name..."
@@ -115,12 +136,12 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
             </div>
             
             <div className="space-y-2">
-              <Label className="flex justify-between">
+              <Label className="flex justify-between text-xs font-bold uppercase text-muted-foreground">
                 <span>Product (English)</span>
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-6 px-2 text-xs text-primary"
+                  className="h-6 px-2 text-[10px] text-primary hover:bg-primary/10"
                   onClick={handleTranslate}
                   disabled={isTranslating}
                 >
@@ -129,6 +150,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 </Button>
               </Label>
               <Input
+                className="font-bold"
                 value={data.productNameEn}
                 onChange={(e) => handleChange('productNameEn', e.target.value)}
                 placeholder="APPLE GALA FRANCE"
@@ -136,9 +158,10 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
             </div>
 
             <div className="space-y-2">
-              <Label>Product (Arabic)</Label>
+              <Label className="text-xs font-bold uppercase text-muted-foreground">Product (Arabic)</Label>
               <Input
                 dir="rtl"
+                className="font-bold text-lg"
                 value={data.productNameAr}
                 onChange={(e) => handleChange('productNameAr', e.target.value)}
                 placeholder="تفاح غالا فرنسا"
@@ -149,19 +172,21 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Weight ({data.weightUnit})</Label>
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Weight ({data.weightUnit})</Label>
                 <Input
                   type="number"
                   step="0.001"
+                  className="font-bold"
                   value={data.weight}
                   onChange={(e) => handleChange('weight', parseFloat(e.target.value) || 0)}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Rate (Price/{data.weightUnit})</Label>
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Rate (Price/{data.weightUnit})</Label>
                 <Input
                   type="number"
                   step="0.01"
+                  className="font-bold"
                   value={data.rate}
                   onChange={(e) => handleChange('rate', parseFloat(e.target.value) || 0)}
                 />
@@ -170,17 +195,19 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Packed On</Label>
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Packed On</Label>
                 <Input
                   type="text"
+                  className="font-medium"
                   value={data.packedOn}
                   onChange={(e) => handleChange('packedOn', e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Expiry</Label>
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Expiry</Label>
                 <Input
                   type="text"
+                  className="font-medium"
                   value={data.expiry}
                   onChange={(e) => handleChange('expiry', e.target.value)}
                 />
@@ -192,7 +219,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
         <div className="pt-6 border-t space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
             <div className="space-y-2">
-              <Label>Label Size Preset</Label>
+              <Label className="text-xs font-bold uppercase text-muted-foreground">Label Size Preset</Label>
               <Select
                 value={data.size.id}
                 onValueChange={(id) => {
@@ -200,7 +227,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                   if (preset) handleChange('size', preset);
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full bg-white">
                   <SelectValue placeholder="Select size" />
                 </SelectTrigger>
                 <SelectContent>
@@ -212,7 +239,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
             </div>
             
             <div className="flex flex-wrap gap-2 justify-end">
-              <Button variant="outline" size="sm" onClick={() => setData(initialData)}>
+              <Button variant="outline" size="sm" onClick={() => setData(initialData)} className="text-muted-foreground">
                 <RotateCcw className="w-4 h-4 mr-2" /> Reset
               </Button>
               <Button 
@@ -237,13 +264,9 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
             </div>
           </div>
           
-          <div className="flex flex-col sm:flex-row gap-4 items-center">
-            <div className="flex-1 w-full bg-accent/5 p-4 rounded-lg border border-accent/10">
-              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Amount</div>
-              <div className="text-3xl font-black text-accent">{data.amount.toFixed(2)} QR</div>
-            </div>
-            <Button size="lg" className="w-full sm:w-auto px-10 h-16 text-xl font-bold shadow-md hover:shadow-lg transition-all" onClick={() => onPrint(data)}>
-              <Printer className="w-6 h-6 mr-2" /> Print Now
+          <div className="flex justify-center pt-2">
+            <Button size="lg" className="w-full h-16 text-xl font-bold shadow-md hover:shadow-lg transition-all" onClick={() => onPrint(data)}>
+              <Printer className="w-6 h-6 mr-2" /> Print Final Label
             </Button>
           </div>
         </div>
