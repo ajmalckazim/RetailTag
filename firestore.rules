@@ -1,0 +1,127 @@
+/**
+ * Core Philosophy:
+ * This ruleset implements a robust multi-tenant security model for RetailTag Studio. 
+ * Access is controlled at the 'Store' level. A Store acts as the root of authority, 
+ * and all related data (Products, LabelTemplates, and LabelInstances) are scoped 
+ * within a specific Store's path. 
+ *
+ * Data Structure:
+ * The hierarchy is strictly organized as /stores/{storeId}/{collection}/{documentId}.
+ * Multi-tenancy is enforced by ensuring users only access data belonging to stores
+ * where they are registered members.
+ *
+ * Key Security Decisions:
+ * 1. Shared Access Model: Authorization is managed via a 'members' map on the Store 
+ *    document and a denormalized 'storeMembers' map on all subcollection documents. 
+ *    This map-based approach (UID to Role) allows for granular permission checks 
+ *    without complex collection joins.
+ * 2. Authorization Independence: Subcollection documents copy the membership 
+ *    information (storeMembers) to allow for efficient, single-document lookups 
+ *    during read and update operations.
+ * 3. Relational Integrity: The rules enforce that the internal 'storeId' field 
+ *    of any document matches the actual Firestore path to prevent data from 
+ *    being cross-linked between stores.
+ * 4. Label Instances: In support of the "Save Label" feature, LabelInstance 
+ *    documents are secured using the same shared access patterns as products 
+ *    and templates.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+
+    /** 
+     * @description Basic check to ensure the request is from an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** 
+     * @description Checks if the user is a member of a specific store by looking at 
+     * the 'members' map on the Store document. Used for list operations.
+     */
+    function isStoreMember(storeId) {
+      return isSignedIn() && get(/databases/$(database)/documents/stores/$(storeId)).data.members[request.auth.uid] != null;
+    }
+
+    /** 
+     * @description Verifies if the authenticated user's UID exists within a 
+     * provided members map (either 'members' or 'storeMembers').
+     */
+    function isMapMember(memberMap) {
+      return isSignedIn() && memberMap[request.auth.uid] != null;
+    }
+
+    /** 
+     * @description Combines membership check with existence check for updates and deletes.
+     */
+    function isExistingMapMember(memberMap) {
+      return resource != null && isMapMember(memberMap);
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the Store entity, representing global retail settings and the membership root.
+     * @path /stores/{storeId}
+     * @allow (get) If the user is listed in the store's members map.
+     * @deny (update) If the user is not a member or the document does not exist.
+     * @principle Uses Shared Access (Closed Collaborators) via a members map.
+     */
+    match /stores/{storeId} {
+      allow get: if isMapMember(resource.data.members);
+      allow list: if isSignedIn() && resource.data.members[request.auth.uid] != null;
+      allow create: if isSignedIn() && request.resource.data.members[request.auth.uid] != null;
+      allow update: if isExistingMapMember(resource.data.members);
+      allow delete: if isExistingMapMember(resource.data.members);
+
+      /**
+       * @description Rules for Products within a store.
+       * @path /stores/{storeId}/products/{productId}
+       * @allow (create) If user is a member and storeId matches the path.
+       * @deny (list) If the user is not a member of the parent store.
+       * @principle Enforces relational integrity and shared access via denormalized members.
+       */
+      match /products/{productId} {
+        allow get: if isMapMember(resource.data.storeMembers);
+        allow list: if isStoreMember(storeId);
+        allow create: if isSignedIn() && isMapMember(request.resource.data.storeMembers) && request.resource.data.storeId == storeId;
+        allow update: if isExistingMapMember(resource.data.storeMembers) && request.resource.data.storeId == resource.data.storeId;
+        allow delete: if isExistingMapMember(resource.data.storeMembers);
+      }
+
+      /**
+       * @description Rules for LabelTemplates, defining physical layouts.
+       * @path /stores/{storeId}/labelTemplates/{templateId}
+       * @allow (get) If user is a member in the denormalized storeMembers map.
+       * @deny (create) If the storeId in the data does not match the URL path.
+       * @principle Uses denormalization for authorization independence.
+       */
+      match /labelTemplates/{templateId} {
+        allow get: if isMapMember(resource.data.storeMembers);
+        allow list: if isStoreMember(storeId);
+        allow create: if isSignedIn() && isMapMember(request.resource.data.storeMembers) && request.resource.data.storeId == storeId;
+        allow update: if isExistingMapMember(resource.data.storeMembers) && request.resource.data.storeId == resource.data.storeId;
+        allow delete: if isExistingMapMember(resource.data.storeMembers);
+      }
+
+      /**
+       * @description Rules for LabelInstances (Saved Labels), capturing specific print data.
+       * @path /stores/{storeId}/labelInstances/{instanceId}
+       * @allow (create) When a user saves a new label snapshot for a store they belong to.
+       * @deny (update) If trying to change the storeId association.
+       * @principle Ensures saved dynamic data remains scoped to the correct store tenant.
+       */
+      match /labelInstances/{instanceId} {
+        allow get: if isMapMember(resource.data.storeMembers);
+        allow list: if isStoreMember(storeId);
+        allow create: if isSignedIn() && isMapMember(request.resource.data.storeMembers) && request.resource.data.storeId == storeId;
+        allow update: if isExistingMapMember(resource.data.storeMembers) && request.resource.data.storeId == resource.data.storeId;
+        allow delete: if isExistingMapMember(resource.data.storeMembers);
+      }
+    }
+  }
+}

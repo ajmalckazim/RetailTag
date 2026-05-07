@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "Store": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Store",
+      "type": "object",
+      "description": "Represents a supermarket or retail store using the RetailTag Studio application, storing global settings like name, logo, and overall branding details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Store entity."
+        },
+        "nameEnglish": {
+          "type": "string",
+          "description": "The official name of the store in English, used as a default header on labels."
+        },
+        "nameArabic": {
+          "type": "string",
+          "description": "The official name of the store in Arabic, used as a default header on bilingual labels."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "URL to the store's primary logo image, stored in Firebase Cloud Storage, used as a default on labels.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "nameEnglish",
+        "nameArabic"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a frequently printed product, storing its core information such as name, unit price, and barcode value for quick label generation and catalog management.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "nameEnglish": {
+          "type": "string",
+          "description": "The primary name of the product in English, displayed prominently on the label."
+        },
+        "nameArabic": {
+          "type": "string",
+          "description": "The primary name of the product in Arabic, displayed on bilingual labels."
+        },
+        "rate": {
+          "type": "number",
+          "description": "The price per unit of the product (e.g., 9.50). This is the base rate used for calculating total amount.",
+          "format": "float"
+        },
+        "unit": {
+          "type": "string",
+          "description": "The unit of measurement associated with the rate (e.g., '/kg', '/piece', '/item')."
+        },
+        "barcodeValue": {
+          "type": "string",
+          "description": "The unique alphanumeric code used to generate the scannable barcode for this product."
+        },
+        "storeId": {
+          "type": "string",
+          "description": "Reference to the Store this product belongs to. (Relationship: Store 1:N Product)"
+        }
+      },
+      "required": [
+        "id",
+        "nameEnglish",
+        "nameArabic",
+        "rate",
+        "unit",
+        "barcodeValue",
+        "storeId"
+      ]
+    },
+    "LabelTemplate": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LabelTemplate",
+      "type": "object",
+      "description": "Defines a reusable configuration for a label's physical dimensions, default header content, and optional custom logo, allowing users to save and reuse specific label layouts.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the LabelTemplate entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "A user-friendly name for the label template (e.g., 'Standard Fruit Label 2x1', 'Custom Meat Label')."
+        },
+        "description": {
+          "type": "string",
+          "description": "An optional detailed description of the template's purpose or specific usage."
+        },
+        "width": {
+          "type": "number",
+          "description": "The physical width of the label for this template.",
+          "format": "float"
+        },
+        "height": {
+          "type": "number",
+          "description": "The physical height of the label for this template.",
+          "format": "float"
+        },
+        "unitOfMeasure": {
+          "type": "string",
+          "description": "The unit of measurement for the label's width and height (e.g., 'mm', 'inch')."
+        },
+        "storeId": {
+          "type": "string",
+          "description": "Reference to the Store this label template is associated with. (Relationship: Store 1:N LabelTemplate)"
+        },
+        "headerTextEnglish": {
+          "type": "string",
+          "description": "Custom header text in English for labels using this template, overriding the store's default name if specified."
+        },
+        "headerTextArabic": {
+          "type": "string",
+          "description": "Custom header text in Arabic for labels using this template, overriding the store's default name if specified."
+        },
+        "customLogoUrl": {
+          "type": "string",
+          "description": "Optional URL to a custom logo image for this specific template, overriding the store's default logo. Stored in Firebase Cloud Storage.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "width",
+        "height",
+        "unitOfMeasure",
+        "storeId"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/stores/{storeId}",
+        "definition": {
+          "entityName": "Store",
+          "schema": {
+            "$ref": "#/backend/entities/Store"
+          },
+          "description": "Represents a supermarket or retail store's global settings. This document is assumed to include a 'members' map (e.g., {uid: 'role'}) for collaborative authorization context that is denormalized into subcollections."
+        }
+      },
+      {
+        "path": "/stores/{storeId}/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores master data for frequently printed products specific to a store. Each product document includes a denormalized 'storeMembers' map for authorization independence.",
+          "params": [
+            {
+              "name": "storeId",
+              "description": "The unique identifier of the Store this product belongs to."
+            },
+            {
+              "name": "productId",
+              "description": "The unique identifier of the Product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stores/{storeId}/labelTemplates/{labelTemplateId}",
+        "definition": {
+          "entityName": "LabelTemplate",
+          "schema": {
+            "$ref": "#/backend/entities/LabelTemplate"
+          },
+          "description": "Defines reusable label configurations (dimensions, headers, logos) specific to a store. Each template document includes a denormalized 'storeMembers' map for authorization independence.",
+          "params": [
+            {
+              "name": "storeId",
+              "description": "The unique identifier of the Store this label template belongs to."
+            },
+            {
+              "name": "labelTemplateId",
+              "description": "The unique identifier of the LabelTemplate."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stores/{storeId}/labelInstances/{labelInstanceId}",
+        "definition": {
+          "entityName": "LabelInstance",
+          "schema": {
+            "$ref": "#/backend/entities/LabelInstance"
+          },
+          "description": "Represents a specific, saved instance of a label, capturing all its dynamic data (weight, dates, calculated amount) for later re-printing or archival. Includes denormalized 'storeMembers' map for authorization independence.",
+          "params": [
+            {
+              "name": "storeId",
+              "description": "The unique identifier of the Store this label instance belongs to."
+            },
+            {
+              "name": "labelInstanceId",
+              "description": "The unique identifier of the LabelInstance."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed around a hierarchical model, with `/stores/{storeId}` as the root for all store-specific data. This approach inherently supports multi-tenancy and simplifies access control by scoping all related entities under a single store's authority. The core design principles are heavily applied to ensure robust security, scalability, and debuggability.\n\n**Authorization Independence (CRITICAL) & QAPs (Rules are not Filters):**\nThis design prioritizes Authorization Independence to eliminate `get()` calls in Firestore Security Rules, which is crucial for atomic operations (like transactions/batches) and for easily debuggable rules. To achieve this, a key denormalization strategy is employed: it is assumed that the `Store` entity document (at `/stores/{storeId}`) will contain a `members` map (e.g., `members: { 'userUid1': 'admin', 'userUid2': 'editor' }`). This `members` map, which defines user roles within that specific store, is then **denormalized and copied** into every document within its subcollections: `products`, `labelTemplates`, and the newly introduced `labelInstances`. These subcollection documents will store this map under the field `storeMembers`.\n\nThis denormalization directly addresses Authorization Independence because rules for `products`, `labelTemplates`, and `labelInstances` can directly check `request.auth.uid` against `resource.data.storeMembers` without needing to perform a `get()` operation on the parent `Store` document. For example, a rule would look like: `allow read, write: if request.auth.uid in resource.data.storeMembers;`.\n\nFurthermore, this strategy is fundamental for supporting **QAPs (Query-Able Permissions)**. By having `storeMembers` directly within each document, `list` queries can include a `where()` clause like `collectionRef.where('storeMembers.' + currentUserUid, 'exists')`. This ensures that the query itself, not the security rules, filters the results to only include documents the user is authorized to see, preventing over-fetching and making `list` operations secure and efficient. This also ensures rules are not used as filters.\n\n**Structural Segregation:**\nAll documents within a given collection (e.g., `/stores/{storeId}/products`) share the same security requirements. Public data is segregated from private, and store-specific data is isolated by the `/stores/{storeId}` path. This simplifies security rules immensely as they apply homogeneously across the collection.\n\n**Access Modeling:**\n- **Path-Based Ownership:** `/stores/{storeId}` acts as the ownership boundary. All subcollections (`products`, `labelTemplates`, `labelInstances`) are logically owned by the store. This provides a clear and consistent pattern for user-owned and collaborative data.\n- **Collaborative Data:** The `storeMembers` map (denormalized into subcollection documents) standardizes how collaboration is managed, adhering to the DBAC principle.\n\n**New Entity: LabelInstance:**\nThe `LabelInstance` entity is introduced to fulfill the 'ADD A LABEL SAVE OPTION' request. It captures a snapshot of a fully configured label, including dynamic fields like `weight`, `packedOn`, `expiry`, and `amount`, alongside references to the `Product` and `LabelTemplate` used. This allows users to save and later retrieve specific label configurations for re-printing or archival purposes. This entity also includes the denormalized `storeMembers` field for authorization independence."
+  }
+}
