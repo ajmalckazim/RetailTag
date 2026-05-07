@@ -33,16 +33,15 @@ const DEFAULT_LABEL: LabelData = {
   expiry: "--/--/----",
   rate: 9.50,
   amount: 9.36,
-  barcode: "2015090009362",
   size: LABEL_PRESETS[1], // Standard
 };
 
 const MOCK_PRODUCTS: Product[] = [
-  { id: '1', nameEn: 'APPLE GALA FRANCE', nameAr: 'تفاح غالا فرنسا', rate: 9.50, barcode: '2015090009362' },
-  { id: '2', nameEn: 'ORANGE NAVEL EGYPT', nameAr: 'برتقال أبو صرة مصر', rate: 4.75, barcode: '2015090004751' },
-  { id: '3', nameEn: 'BANANA PHILIPPINES', nameAr: 'موز الفلبين', rate: 5.50, barcode: '2015090005503' },
-  { id: '4', nameEn: 'TOMATO QATAR', nameAr: 'طماطم قطر', rate: 3.25, barcode: '2015090003254' },
-  { id: '5', nameEn: 'ONION INDIA', nameAr: 'بصل الهند', rate: 2.50, barcode: '2015090002505' },
+  { id: '1', nameEn: 'APPLE GALA FRANCE', nameAr: 'تفاح غالا فرنسا', rate: 9.50 },
+  { id: '2', nameEn: 'ORANGE NAVEL EGYPT', nameAr: 'برتقال أبو صرة مصر', rate: 4.75 },
+  { id: '3', nameEn: 'BANANA PHILIPPINES', nameAr: 'موز الفلبين', rate: 5.50 },
+  { id: '4', nameEn: 'TOMATO QATAR', nameAr: 'طماطم قطر', rate: 3.25 },
+  { id: '5', nameEn: 'ONION INDIA', nameAr: 'بصل الهند', rate: 2.50 },
 ];
 
 export default function Home() {
@@ -70,7 +69,6 @@ export default function Home() {
       productNameEn: product.nameEn,
       productNameAr: product.nameAr,
       rate: product.rate,
-      barcode: product.barcode,
       packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
   };

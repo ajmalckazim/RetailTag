@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { LabelData } from '@/types/label';
-import { Barcode } from './Barcode';
 import { cn } from '@/lib/utils';
 
 interface LabelPreviewProps {
@@ -67,11 +66,6 @@ export function LabelPreview({ data, scale = 1, className }: LabelPreviewProps) 
           <span className="opacity-70">Expiry:</span>
           <span className="font-semibold">{data.expiry}</span>
         </div>
-      </div>
-
-      {/* Barcode Footer */}
-      <div className="mt-2 pt-1">
-        <Barcode value={data.barcode} className="w-full" />
       </div>
     </div>
   );

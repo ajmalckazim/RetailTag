@@ -163,15 +163,6 @@ export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEdi
                 />
               </div>
             </div>
-
-            <div className="space-y-2">
-              <Label>Item Code / Barcode</Label>
-              <Input
-                value={data.barcode}
-                onChange={(e) => handleChange('barcode', e.target.value)}
-                placeholder="123456789012"
-              />
-            </div>
           </div>
         </div>
 

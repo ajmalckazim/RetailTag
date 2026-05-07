@@ -21,7 +21,6 @@ export interface LabelData {
   expiry: string;
   rate: number;
   amount: number;
-  barcode: string;
   size: LabelSize;
 }
 
@@ -30,6 +29,5 @@ export interface Product {
   nameEn: string;
   nameAr: string;
   rate: number;
-  barcode: string;
   category?: string;
 }
