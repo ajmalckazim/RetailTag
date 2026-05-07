@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -8,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { translateProductName } from '@/ai/flows/translate-product-name';
-import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload } from 'lucide-react';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -17,9 +18,10 @@ interface LabelEditorProps {
   initialData: LabelData;
   onChange: (data: LabelData) => void;
   onPrint: (data: LabelData) => void;
+  onSaveLocal?: (data: LabelData) => void;
 }
 
-export function LabelEditor({ initialData, onChange, onPrint }: LabelEditorProps) {
+export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: LabelEditorProps) {
   const [data, setData] = useState<LabelData>(initialData);
   const [isTranslating, setIsTranslating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -27,7 +29,7 @@ export function LabelEditor({ initialData, onChange, onPrint }: LabelEditorProps
   const { user } = useAuth();
   const db = useFirestore();
 
-  // Sync internal state when external initialData changes (e.g. from history/saved selection)
+  // Sync internal state when external initialData changes
   useEffect(() => {
     setData(initialData);
   }, [initialData]);
@@ -66,7 +68,7 @@ export function LabelEditor({ initialData, onChange, onPrint }: LabelEditorProps
     }
   };
 
-  const handleSaveLabel = () => {
+  const handleSaveCloud = () => {
     if (!user || !db) {
       toast({ variant: "destructive", title: "Not authenticated", description: "Please wait for connection..." });
       return;
@@ -86,7 +88,7 @@ export function LabelEditor({ initialData, onChange, onPrint }: LabelEditorProps
 
     setDocumentNonBlocking(labelRef, labelInstance, { merge: true });
     
-    toast({ title: "Label Saved", description: "Configuration stored in your cloud library." });
+    toast({ title: "Label Saved to Cloud", description: "Configuration stored in your cloud library." });
     setIsSaving(false);
   };
 
@@ -103,9 +105,18 @@ export function LabelEditor({ initialData, onChange, onPrint }: LabelEditorProps
               <RotateCcw className="w-4 h-4 mr-2" /> Reset
             </Button>
             <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => onSaveLocal?.(data)}
+              className="border-blue-200 text-blue-600 hover:bg-blue-50"
+            >
+              <Smartphone className="w-4 h-4 mr-2" /> 
+              Save to Phone
+            </Button>
+            <Button 
               variant="default" 
               size="sm" 
-              onClick={handleSaveLabel}
+              onClick={handleSaveCloud}
               disabled={isSaving}
               className="bg-accent hover:bg-accent/90"
             >

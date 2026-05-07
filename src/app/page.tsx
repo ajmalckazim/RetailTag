@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -16,7 +17,9 @@ import {
   ArrowRight,
   Sparkles,
   Cloud,
-  Loader2
+  Loader2,
+  Smartphone,
+  Trash2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +32,8 @@ import {
   initiateAnonymousSignIn 
 } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const DEFAULT_LABEL: LabelData = {
   storeName: "SAUDIA HYPERMARKET",
@@ -54,9 +59,11 @@ const MOCK_PRODUCTS: Product[] = [
 export default function Home() {
   const { auth, user, isUserLoading } = useAuth();
   const db = useFirestore();
+  const { toast } = useToast();
   const [currentLabel, setCurrentLabel] = useState<LabelData>(DEFAULT_LABEL);
   const [searchQuery, setSearchQuery] = useState('');
   const [history, setHistory] = useState<LabelData[]>([]);
+  const [localLabels, setLocalLabels] = useState<LabelInstance[]>([]);
 
   // Auth initialization
   useEffect(() => {
@@ -64,6 +71,24 @@ export default function Home() {
       initiateAnonymousSignIn(auth);
     }
   }, [auth, user, isUserLoading]);
+
+  // Load local labels from phone storage
+  useEffect(() => {
+    const stored = localStorage.getItem('rt_local_labels');
+    if (stored) {
+      try {
+        setLocalLabels(JSON.parse(stored));
+      } catch (e) {
+        console.error("Failed to parse local labels", e);
+      }
+    }
+  }, []);
+
+  // Save local labels to phone storage whenever they change
+  const saveLocalLabels = (labels: LabelInstance[]) => {
+    setLocalLabels(labels);
+    localStorage.setItem('rt_local_labels', JSON.stringify(labels));
+  };
 
   // Firestore Saved Labels Subscription
   const savedLabelsQuery = useMemoFirebase(() => {
@@ -75,7 +100,7 @@ export default function Home() {
     );
   }, [db, user]);
 
-  const { data: savedLabels, isLoading: isLabelsLoading } = useCollection<LabelInstance>(savedLabelsQuery);
+  const { data: cloudLabels, isLoading: isLabelsLoading } = useCollection<LabelInstance>(savedLabelsQuery);
 
   // Defer date/time calculation until after hydration
   useEffect(() => {
@@ -104,7 +129,6 @@ export default function Home() {
   const selectSavedLabel = (label: LabelInstance) => {
     setCurrentLabel({
       ...label,
-      // Refresh timestamps for current print context
       packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
   };
@@ -112,6 +136,26 @@ export default function Home() {
   const handlePrint = (data: LabelData) => {
     setHistory([data, ...history].slice(0, 5));
     window.print();
+  };
+
+  const handleSaveLocal = (data: LabelData) => {
+    const newInstance: LabelInstance = {
+      ...data,
+      id: `local_${Date.now()}`,
+      storeId: 'local',
+      createdAt: Date.now(),
+      storeMembers: {}
+    };
+    saveLocalLabels([newInstance, ...localLabels].slice(0, 20));
+    toast({
+      title: "Saved to Phone",
+      description: "This label is now stored locally on your device.",
+    });
+  };
+
+  const deleteLocalLabel = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    saveLocalLabels(localLabels.filter(l => l.id !== id));
   };
 
   return (
@@ -157,7 +201,7 @@ export default function Home() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <ScrollArea className="h-[250px] pr-4">
+            <ScrollArea className="h-[200px] pr-4">
               <div className="space-y-2">
                 {filteredProducts.map(product => (
                   <button
@@ -179,17 +223,53 @@ export default function Home() {
 
           <section className="space-y-4 pt-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <Cloud className="w-4 h-4" />
-              Saved Configurations
+              <Smartphone className="w-4 h-4" />
+              Phone Storage
             </h3>
-            <ScrollArea className="h-[200px] pr-4">
+            <ScrollArea className="h-[180px] pr-4">
+              <div className="space-y-2">
+                {localLabels.length > 0 ? (
+                  localLabels.map((label) => (
+                    <div
+                      key={label.id}
+                      onClick={() => selectSavedLabel(label)}
+                      className="w-full flex items-center gap-3 p-3 rounded-lg border bg-blue-50/50 hover:bg-blue-50 hover:border-blue-200 transition-all text-xs cursor-pointer group"
+                    >
+                      <Smartphone className="w-3 h-3 text-blue-500 shrink-0" />
+                      <div className="flex-1 truncate text-left font-medium">{label.productNameEn}</div>
+                      <div className="text-muted-foreground font-mono">{label.amount.toFixed(2)}</div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10"
+                        onClick={(e) => deleteLocalLabel(label.id, e)}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-xs text-muted-foreground italic p-4 text-center border rounded-lg bg-white/50">
+                    No phone labels yet.
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+          </section>
+
+          <section className="space-y-4 pt-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+              <Cloud className="w-4 h-4" />
+              Cloud Library
+            </h3>
+            <ScrollArea className="h-[180px] pr-4">
               <div className="space-y-2">
                 {isLabelsLoading ? (
                   <div className="flex items-center justify-center p-4">
                     <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
                   </div>
-                ) : savedLabels && savedLabels.length > 0 ? (
-                  savedLabels.map((label) => (
+                ) : cloudLabels && cloudLabels.length > 0 ? (
+                  cloudLabels.map((label) => (
                     <button
                       key={label.id}
                       onClick={() => selectSavedLabel(label)}
@@ -228,16 +308,17 @@ export default function Home() {
             initialData={currentLabel} 
             onChange={setCurrentLabel}
             onPrint={handlePrint}
+            onSaveLocal={handleSaveLocal}
           />
 
-          <div className="p-4 bg-accent/10 border border-accent/20 rounded-xl flex items-start gap-4">
-            <div className="p-2 bg-accent/20 rounded-lg">
-              <Sparkles className="w-5 h-5 text-accent" />
+          <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl flex items-start gap-4">
+            <div className="p-2 bg-blue-100 rounded-lg">
+              <Smartphone className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-accent">Pro Tip: Save to Cloud</h4>
-              <p className="text-xs text-accent/80 mt-1 leading-relaxed">
-                Use the <strong>Save to Cloud</strong> button to keep your custom label configurations. They'll appear in your side library for instant access.
+              <h4 className="text-sm font-bold text-blue-700">Phone Storage Enabled</h4>
+              <p className="text-xs text-blue-600 mt-1 leading-relaxed">
+                You can now save labels directly to your phone. These are stored locally in your browser and don't require an account.
               </p>
             </div>
           </div>
