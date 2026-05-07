@@ -46,25 +46,26 @@ export function LabelPreview({ data, scale = 1, className }: LabelPreviewProps) 
 
       {/* Details Grid */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[0.9em] border-t border-black pt-1 mt-1">
-        <div className="flex justify-between border-b border-gray-200">
+        <div className="flex justify-between border-b border-gray-200 items-center">
           <span className="opacity-70">Weight:</span>
           <span className="font-semibold">{data.weight.toFixed(3)} {data.weightUnit}</span>
         </div>
-        <div className="flex justify-between border-b border-gray-200">
+        <div className="flex justify-between border-b border-gray-200 items-center">
           <span className="opacity-70">Rate:</span>
           <span className="font-semibold">{data.rate.toFixed(2)} /{data.weightUnit}</span>
         </div>
-        <div className="flex justify-between border-b border-gray-200">
+        <div className="flex justify-between border-b border-gray-200 items-center">
           <span className="opacity-70">Packed:</span>
           <span className="font-semibold">{data.packedOn}</span>
         </div>
-        <div className="flex justify-between border-b border-gray-200">
-          <span className="opacity-70">Amount:</span>
-          <span className="font-bold text-[1.1em]">{data.amount.toFixed(2)} QR</span>
-        </div>
-        <div className="flex justify-between border-b border-gray-200">
+        <div className="flex justify-between border-b border-gray-200 items-center">
           <span className="opacity-70">Expiry:</span>
           <span className="font-semibold">{data.expiry}</span>
+        </div>
+        {/* Large Amount Display */}
+        <div className="col-span-2 flex justify-between items-center mt-1 pt-1 bg-black/5 px-2 py-1 rounded">
+          <span className="font-bold uppercase text-[0.8em]">Total Amount:</span>
+          <span className="font-black text-[2.2em] leading-none">{data.amount.toFixed(2)} <span className="text-[0.5em]">QR</span></span>
         </div>
       </div>
     </div>
