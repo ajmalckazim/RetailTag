@@ -19,7 +19,8 @@ import {
   Sparkles,
   ArrowRight,
   Plus,
-  Printer
+  Printer,
+  History
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -123,10 +124,11 @@ export default function Home() {
   const { data: cloudLabels, isLoading: isLabelsLoading } = useCollection<LabelInstance>(savedLabelsQuery);
 
   useEffect(() => {
+    const now = new Date();
     setCurrentLabel(prev => ({
       ...prev,
-      packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      expiry: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
+      packedOn: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      expiry: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
     }));
   }, []);
 
@@ -210,6 +212,15 @@ export default function Home() {
     e.stopPropagation();
     if (selectedId === id) setSelectedId(null);
     saveLocalLabels(localLabels.filter(l => l.id !== id));
+    toast({ title: "Local Label Deleted" });
+  };
+
+  const deleteCloudLabel = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!db) return;
+    const docRef = doc(db, 'stores', 'default-store', 'labelInstances', id);
+    deleteDocumentNonBlocking(docRef);
+    toast({ title: "Cloud Label Deleted" });
   };
 
   return (
@@ -303,7 +314,7 @@ export default function Home() {
               />
             </div>
 
-            <ScrollArea className="h-[220px] pr-4">
+            <ScrollArea className="h-[200px] pr-4">
               <div className="space-y-2">
                 {isProductsLoading ? (
                   <div className="flex items-center justify-center p-8">
@@ -345,7 +356,7 @@ export default function Home() {
               <Smartphone className="w-4 h-4" />
               Phone Storage
             </h3>
-            <ScrollArea className="h-[200px] pr-4">
+            <ScrollArea className="h-[180px] pr-4">
               <div className="space-y-2">
                 {localLabels.length > 0 ? (
                   localLabels.map((label) => (
@@ -399,7 +410,7 @@ export default function Home() {
               <Cloud className="w-4 h-4" />
               Cloud Library
             </h3>
-            <ScrollArea className="h-[200px] pr-4">
+            <ScrollArea className="h-[180px] pr-4">
               <div className="space-y-2">
                 {isLabelsLoading ? (
                   <div className="flex items-center justify-center p-4">
@@ -407,10 +418,10 @@ export default function Home() {
                   </div>
                 ) : cloudLabels && cloudLabels.length > 0 ? (
                   cloudLabels.map((label) => (
-                    <button
+                    <div
                       key={label.id}
                       onClick={() => selectSavedLabel(label)}
-                      className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all text-xs group ${selectedId === label.id ? 'bg-accent/20 border-accent/40 ring-1 ring-accent/40' : 'bg-accent/5 hover:bg-accent/10 border-accent/10 hover:border-accent/20'}`}
+                      className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all text-xs cursor-pointer group ${selectedId === label.id ? 'bg-accent/20 border-accent/40 ring-1 ring-accent/40' : 'bg-accent/5 hover:bg-accent/10 border-accent/10 hover:border-accent/20'}`}
                     >
                       <div className="flex-1 truncate text-left">
                         <div className="font-bold flex items-center gap-1">
@@ -419,8 +430,29 @@ export default function Home() {
                         </div>
                         <div className="text-[10px] text-muted-foreground">{label.amount.toFixed(2)} QR</div>
                       </div>
-                      <Printer className="w-4 h-4 text-accent/40 group-hover:text-accent" />
-                    </button>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-accent hover:bg-accent/10 opacity-0 group-hover:opacity-100"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            selectSavedLabel(label);
+                            handlePrint(label);
+                          }}
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10"
+                          onClick={(e) => deleteCloudLabel(label.id, e)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
                   ))
                 ) : (
                   <div className="text-xs text-muted-foreground italic p-4 text-center border rounded-lg bg-white/50">
@@ -458,9 +490,9 @@ export default function Home() {
               <Smartphone className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-blue-700">Phone Storage & Quick Print</h4>
+              <h4 className="text-sm font-bold text-blue-700">Quick Recall & Printing</h4>
               <p className="text-xs text-blue-600 mt-1 leading-relaxed">
-                Save configurations to your phone for instant retrieval. Use the <Printer className="w-3 h-3 inline mx-0.5" /> icon in the sidebar for rapid printing of saved items.
+                Click a label in the sidebar to load it. Use the <Printer className="w-3 h-3 inline mx-0.5" /> icon for one-click printing without changing your current editor session.
               </p>
             </div>
           </div>
