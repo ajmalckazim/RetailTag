@@ -1,4 +1,3 @@
-
 export type LabelSize = {
   id: string;
   name: string;
@@ -11,6 +10,13 @@ export const LABEL_PRESETS: LabelSize[] = [
   { id: 'standard', name: '3" x 2" (76x50mm)', width: 76, height: 50 },
   { id: 'large', name: '4" x 3" (100x76mm)', width: 100, height: 76 },
 ];
+
+export const WEIGHT_UNITS = [
+  { label: 'Kilogram (kg)', value: 'kg' },
+  { label: 'Gram (g)', value: 'g' },
+  { label: 'Packet (pkt)', value: 'pkt' },
+  { label: 'Box (box)', value: 'box' },
+] as const;
 
 export interface LabelData {
   storeName: string;

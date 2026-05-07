@@ -1,15 +1,14 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { LabelData, LabelSize, LABEL_PRESETS, LabelInstance } from '@/types/label';
+import { LabelData, LabelSize, LABEL_PRESETS, LabelInstance, WEIGHT_UNITS } from '@/types/label';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { translateProductName } from '@/ai/flows/translate-product-name';
-import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles, ArrowRight, Image as ImageIcon, Type } from 'lucide-react';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles, ArrowRight, Image as ImageIcon, Type, Scale } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -189,9 +188,31 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
           </div>
 
           <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
+                  <Scale className="w-3 h-3" />
+                  Unit Of Measure
+                </Label>
+                <Select
+                  value={data.weightUnit}
+                  onValueChange={(val) => handleChange('weightUnit', val)}
+                >
+                  <SelectTrigger className="h-9 bg-white">
+                    <SelectValue placeholder="Select Unit" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {WEIGHT_UNITS.map((u) => (
+                      <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase text-muted-foreground">Weight ({data.weightUnit})</Label>
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Quantity ({data.weightUnit})</Label>
                 <Input
                   type="number"
                   step="0.001"
@@ -201,7 +222,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase text-muted-foreground">Rate (Price/{data.weightUnit})</Label>
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Rate (/{data.weightUnit})</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -235,7 +256,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
           </div>
         </div>
 
-        {/* BOTTOM COMMAND BAR: TOTAL, SIZE, AND NEXT BUTTON (NOW AT THE BOTTOM) */}
+        {/* BOTTOM COMMAND BAR: TOTAL, SIZE, AND NEXT BUTTON */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-accent/5 p-4 rounded-2xl border border-accent/10 shadow-inner">
           <div className="md:col-span-5 flex flex-col justify-center">
             <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Estimated Total</div>
@@ -244,7 +265,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
               <span className="text-sm font-bold opacity-60">QR</span>
             </div>
             <div className="text-[10px] text-muted-foreground uppercase mt-1">
-              {data.rate.toFixed(2)} × {data.weight.toFixed(3)}
+              {data.rate.toFixed(2)} × {data.weight.toFixed(3)} {data.weightUnit}
             </div>
           </div>
           
