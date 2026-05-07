@@ -19,6 +19,10 @@ export function LabelPreview({ data, scale = 1, className }: LabelPreviewProps) 
   const pxWidth = width * 3.78 * scale;
   const pxHeight = height * 3.78 * scale;
 
+  // Base font size scaling
+  const baseFontSize = Math.max(8, (width / 100) * 12);
+  const productNameMultiplier = data.productNameFontSize || 1.1;
+
   return (
     <div
       className={cn(
@@ -28,7 +32,7 @@ export function LabelPreview({ data, scale = 1, className }: LabelPreviewProps) 
       style={{
         width: `${pxWidth}px`,
         height: `${pxHeight}px`,
-        fontSize: `${Math.max(8, (width / 100) * 12)}px`,
+        fontSize: `${baseFontSize}px`,
       }}
     >
       {/* Header */}
@@ -51,10 +55,17 @@ export function LabelPreview({ data, scale = 1, className }: LabelPreviewProps) 
 
       {/* Product Name Bilingual */}
       <div className="flex flex-col gap-1 items-center justify-center flex-1 py-1 text-center">
-        <div className="font-bold text-[1.1em] uppercase leading-tight line-clamp-2">
+        <div 
+          className="font-bold uppercase leading-tight line-clamp-2"
+          style={{ fontSize: `${productNameMultiplier}em` }}
+        >
           {data.productNameEn}
         </div>
-        <div className="font-bold text-[1.2em] leading-tight line-clamp-2" dir="rtl">
+        <div 
+          className="font-bold leading-tight line-clamp-2" 
+          dir="rtl"
+          style={{ fontSize: `${productNameMultiplier + 0.1}em` }}
+        >
           {data.productNameAr}
         </div>
       </div>

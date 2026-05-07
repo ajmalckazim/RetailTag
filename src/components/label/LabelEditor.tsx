@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { translateProductName } from '@/ai/flows/translate-product-name';
-import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles, ArrowRight, Image as ImageIcon } from 'lucide-react';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles, ArrowRight, Image as ImageIcon, Type } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
+import { Slider } from '@/components/ui/slider';
 
 interface LabelEditorProps {
   initialData: LabelData;
@@ -165,6 +166,24 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 value={data.productNameAr}
                 onChange={(e) => handleChange('productNameAr', e.target.value)}
                 placeholder="اسم المنتج"
+              />
+            </div>
+
+            <div className="space-y-3 pt-2">
+              <div className="flex justify-between items-center">
+                <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
+                  <Type className="w-3 h-3" />
+                  Product Font Size
+                </Label>
+                <span className="text-[10px] font-mono text-muted-foreground">{data.productNameFontSize.toFixed(1)}x</span>
+              </div>
+              <Slider
+                value={[data.productNameFontSize]}
+                min={0.5}
+                max={2.5}
+                step={0.1}
+                onValueChange={([val]) => handleChange('productNameFontSize', val)}
+                className="py-2"
               />
             </div>
           </div>

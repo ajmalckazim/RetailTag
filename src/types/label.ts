@@ -17,6 +17,7 @@ export interface LabelData {
   logoUrl?: string;
   productNameEn: string;
   productNameAr: string;
+  productNameFontSize: number;
   weight: number;
   weightUnit: string;
   packedOn: string;

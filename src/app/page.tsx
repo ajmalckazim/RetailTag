@@ -42,6 +42,7 @@ const DEFAULT_LABEL: LabelData = {
   logoUrl: placeholderImages.placeholderImages.find(img => img.id === 'store-logo')?.imageUrl,
   productNameEn: "APPLE GALA FRANCE",
   productNameAr: "تفاح غالا فرنسا",
+  productNameFontSize: 1.1,
   weight: 0.985,
   weightUnit: "kg",
   packedOn: "--:--",
