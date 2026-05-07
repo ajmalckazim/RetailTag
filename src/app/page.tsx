@@ -9,18 +9,17 @@ import { Toaster } from '@/components/ui/toaster';
 import { 
   Package, 
   Search, 
-  History, 
-  LayoutDashboard, 
-  Printer, 
-  Tag, 
-  Plus,
-  ArrowRight,
+  Cloud, 
+  Loader2, 
+  Smartphone, 
+  Trash2, 
+  CheckCircle2,
+  Tag,
+  LayoutDashboard,
   Sparkles,
-  Cloud,
-  Loader2,
-  Smartphone,
-  Trash2,
-  CheckCircle2
+  ArrowRight,
+  Plus,
+  Printer
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -30,12 +29,23 @@ import {
   useFirestore, 
   useCollection, 
   useMemoFirebase,
-  initiateAnonymousSignIn 
+  initiateAnonymousSignIn,
+  addDocumentNonBlocking,
+  deleteDocumentNonBlocking
 } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import placeholderImages from '@/app/lib/placeholder-images.json';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 const DEFAULT_LABEL: LabelData = {
   storeName: "SAUDIA HYPERMARKET",
@@ -52,14 +62,6 @@ const DEFAULT_LABEL: LabelData = {
   size: LABEL_PRESETS[1],
 };
 
-const MOCK_PRODUCTS: Product[] = [
-  { id: '1', nameEn: 'APPLE GALA FRANCE', nameAr: 'تفاح غالا فرنسا', rate: 9.50 },
-  { id: '2', nameEn: 'ORANGE NAVEL EGYPT', nameAr: 'برتقال أبو صرة مصر', rate: 4.75 },
-  { id: '3', nameEn: 'BANANA PHILIPPINES', nameAr: 'موز الفلبين', rate: 5.50 },
-  { id: '4', nameEn: 'TOMATO QATAR', nameAr: 'طماطم قطر', rate: 3.25 },
-  { id: '5', nameEn: 'ONION INDIA', nameAr: 'بصل الهند', rate: 2.50 },
-];
-
 export default function Home() {
   const { auth, user, isUserLoading } = useAuth();
   const db = useFirestore();
@@ -68,6 +70,10 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [localLabels, setLocalLabels] = useState<LabelInstance[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  
+  // New Product Form State
+  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  const [newProduct, setNewProduct] = useState({ nameEn: '', nameAr: '', rate: '' });
 
   // Auth initialization
   useEffect(() => {
@@ -88,11 +94,21 @@ export default function Home() {
     }
   }, []);
 
-  // Save local labels to phone storage whenever they change
   const saveLocalLabels = (labels: LabelInstance[]) => {
     setLocalLabels(labels);
     localStorage.setItem('rt_local_labels', JSON.stringify(labels));
   };
+
+  // Firestore Products Subscription
+  const productsQuery = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return query(
+      collection(db, 'stores', 'default-store', 'products'),
+      orderBy('nameEn', 'asc')
+    );
+  }, [db, user]);
+
+  const { data: cloudProducts, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   // Firestore Saved Labels Subscription
   const savedLabelsQuery = useMemoFirebase(() => {
@@ -106,7 +122,6 @@ export default function Home() {
 
   const { data: cloudLabels, isLoading: isLabelsLoading } = useCollection<LabelInstance>(savedLabelsQuery);
 
-  // Defer date/time calculation until after hydration
   useEffect(() => {
     setCurrentLabel(prev => ({
       ...prev,
@@ -115,7 +130,7 @@ export default function Home() {
     }));
   }, []);
 
-  const filteredProducts = MOCK_PRODUCTS.filter(p => 
+  const filteredProducts = (cloudProducts || []).filter(p => 
     p.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
     p.nameAr.includes(searchQuery)
   );
@@ -129,6 +144,35 @@ export default function Home() {
       rate: product.rate,
       packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
+  };
+
+  const handleAddProduct = () => {
+    if (!db || !user) return;
+    if (!newProduct.nameEn || !newProduct.nameAr || !newProduct.rate) {
+      toast({ title: "Validation Error", description: "Please fill all product fields." });
+      return;
+    }
+
+    const colRef = collection(db, 'stores', 'default-store', 'products');
+    addDocumentNonBlocking(colRef, {
+      nameEn: newProduct.nameEn,
+      nameAr: newProduct.nameAr,
+      rate: parseFloat(newProduct.rate),
+      storeId: 'default-store',
+      storeMembers: { [user.uid]: 'owner' }
+    });
+
+    toast({ title: "Product Added", description: `${newProduct.nameEn} added to catalog.` });
+    setNewProduct({ nameEn: '', nameAr: '', rate: '' });
+    setIsAddProductOpen(false);
+  };
+
+  const deleteProduct = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!db) return;
+    const docRef = doc(db, 'stores', 'default-store', 'products', id);
+    deleteDocumentNonBlocking(docRef);
+    toast({ title: "Product Deleted", description: "Product removed from catalog." });
   };
 
   const selectSavedLabel = (label: LabelInstance) => {
@@ -198,10 +242,57 @@ export default function Home() {
         
         <aside className="lg:col-span-3 space-y-6 no-print">
           <section className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <Package className="w-4 h-4" />
-              Product Catalog
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                <Package className="w-4 h-4" />
+                Product Catalog
+              </h3>
+              <Dialog open={isAddProductOpen} onOpenChange={setIsAddProductOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-primary">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Add New Product to Catalog</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label>Product Name (English)</Label>
+                      <Input 
+                        value={newProduct.nameEn} 
+                        onChange={(e) => setNewProduct({ ...newProduct, nameEn: e.target.value })}
+                        placeholder="e.g. APPLE GALA FRANCE"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Product Name (Arabic)</Label>
+                      <Input 
+                        dir="rtl"
+                        value={newProduct.nameAr} 
+                        onChange={(e) => setNewProduct({ ...newProduct, nameAr: e.target.value })}
+                        placeholder="تفاح غالا فرنسا"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Rate (Price per kg)</Label>
+                      <Input 
+                        type="number"
+                        step="0.01"
+                        value={newProduct.rate} 
+                        onChange={(e) => setNewProduct({ ...newProduct, rate: e.target.value })}
+                        placeholder="9.50"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button onClick={handleAddProduct}>Save to Catalog</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+            
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input 
@@ -211,22 +302,40 @@ export default function Home() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <ScrollArea className="h-[180px] pr-4">
+
+            <ScrollArea className="h-[220px] pr-4">
               <div className="space-y-2">
-                {filteredProducts.map(product => (
-                  <button
-                    key={product.id}
-                    onClick={() => selectProduct(product)}
-                    className="w-full text-left p-3 rounded-lg border bg-white hover:border-primary hover:shadow-sm transition-all group"
-                  >
-                    <div className="text-sm font-semibold group-hover:text-primary transition-colors">{product.nameEn}</div>
-                    <div className="text-xs text-muted-foreground" dir="rtl">{product.nameAr}</div>
-                    <div className="flex justify-between items-center mt-2">
-                      <Badge variant="outline" className="text-[10px] uppercase font-bold text-accent">{product.rate.toFixed(2)} QR/kg</Badge>
-                      <Plus className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
+                {isProductsLoading ? (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : filteredProducts.length > 0 ? (
+                  filteredProducts.map(product => (
+                    <div
+                      key={product.id}
+                      onClick={() => selectProduct(product)}
+                      className="w-full text-left p-3 rounded-lg border bg-white hover:border-primary hover:shadow-sm transition-all group cursor-pointer relative"
+                    >
+                      <div className="text-sm font-semibold group-hover:text-primary transition-colors">{product.nameEn}</div>
+                      <div className="text-xs text-muted-foreground" dir="rtl">{product.nameAr}</div>
+                      <div className="flex justify-between items-center mt-2">
+                        <Badge variant="outline" className="text-[10px] uppercase font-bold text-accent">{product.rate.toFixed(2)} QR/kg</Badge>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6 opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10"
+                          onClick={(e) => deleteProduct(product.id, e)}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
                     </div>
-                  </button>
-                ))}
+                  ))
+                ) : (
+                  <div className="text-xs text-muted-foreground italic p-4 text-center border rounded-lg bg-white/50">
+                    {searchQuery ? 'No matching products.' : 'No products in catalog.'}
+                  </div>
+                )}
               </div>
             </ScrollArea>
           </section>

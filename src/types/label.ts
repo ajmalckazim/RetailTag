@@ -33,6 +33,8 @@ export interface Product {
   nameAr: string;
   rate: number;
   category?: string;
+  storeId: string;
+  storeMembers: Record<string, string>;
 }
 
 export interface LabelInstance extends LabelData {
