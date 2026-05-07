@@ -31,3 +31,10 @@ export interface Product {
   rate: number;
   category?: string;
 }
+
+export interface LabelInstance extends LabelData {
+  id: string;
+  storeId: string;
+  createdAt: number;
+  storeMembers: Record<string, string>;
+}

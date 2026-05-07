@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { LabelData, Product, LABEL_PRESETS } from '@/types/label';
+import { LabelData, Product, LABEL_PRESETS, LabelInstance } from '@/types/label';
 import { LabelPreview } from '@/components/label/LabelPreview';
 import { LabelEditor } from '@/components/label/LabelEditor';
 import { Toaster } from '@/components/ui/toaster';
@@ -14,15 +14,22 @@ import {
   Tag, 
   Plus,
   ArrowRight,
-  Sparkles
+  Sparkles,
+  Cloud,
+  Loader2
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { 
+  useAuth, 
+  useFirestore, 
+  useCollection, 
+  useMemoFirebase,
+  initiateAnonymousSignIn 
+} from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 
-// Mock Initial Data with static placeholders to avoid hydration mismatch
 const DEFAULT_LABEL: LabelData = {
   storeName: "SAUDIA HYPERMARKET",
   productNameEn: "APPLE GALA FRANCE",
@@ -33,7 +40,7 @@ const DEFAULT_LABEL: LabelData = {
   expiry: "--/--/----",
   rate: 9.50,
   amount: 9.36,
-  size: LABEL_PRESETS[1], // Standard
+  size: LABEL_PRESETS[1],
 };
 
 const MOCK_PRODUCTS: Product[] = [
@@ -45,11 +52,32 @@ const MOCK_PRODUCTS: Product[] = [
 ];
 
 export default function Home() {
+  const { auth, user, isUserLoading } = useAuth();
+  const db = useFirestore();
   const [currentLabel, setCurrentLabel] = useState<LabelData>(DEFAULT_LABEL);
   const [searchQuery, setSearchQuery] = useState('');
   const [history, setHistory] = useState<LabelData[]>([]);
 
-  // Defer date/time calculation until after hydration to prevent mismatch
+  // Auth initialization
+  useEffect(() => {
+    if (auth && !user && !isUserLoading) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [auth, user, isUserLoading]);
+
+  // Firestore Saved Labels Subscription
+  const savedLabelsQuery = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return query(
+      collection(db, 'stores', 'default-store', 'labelInstances'),
+      orderBy('createdAt', 'desc'),
+      limit(10)
+    );
+  }, [db, user]);
+
+  const { data: savedLabels, isLoading: isLabelsLoading } = useCollection<LabelInstance>(savedLabelsQuery);
+
+  // Defer date/time calculation until after hydration
   useEffect(() => {
     setCurrentLabel(prev => ({
       ...prev,
@@ -73,6 +101,14 @@ export default function Home() {
     });
   };
 
+  const selectSavedLabel = (label: LabelInstance) => {
+    setCurrentLabel({
+      ...label,
+      // Refresh timestamps for current print context
+      packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    });
+  };
+
   const handlePrint = (data: LabelData) => {
     setHistory([data, ...history].slice(0, 5));
     window.print();
@@ -80,7 +116,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Navigation */}
       <header className="border-b bg-white/80 backdrop-blur-md sticky top-0 z-50 no-print">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -92,20 +127,21 @@ export default function Home() {
             </h1>
           </div>
           <div className="flex items-center gap-4">
-            <Badge variant="secondary" className="font-normal text-xs px-2 py-0.5">
-              Cloud Sync Active
+            <Badge variant="secondary" className="font-normal text-xs px-2 py-0.5 flex items-center gap-1">
+              {isUserLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Cloud className="w-3 h-3" />}
+              Cloud Sync {user ? 'Connected' : 'Connecting...'}
             </Badge>
             <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
-              <span className="text-xs font-bold text-primary">JD</span>
+              <span className="text-xs font-bold text-primary">
+                {user ? user.uid.slice(0, 2).toUpperCase() : 'RT'}
+              </span>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="flex-1 max-w-7xl mx-auto w-full p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         
-        {/* Left Column: Catalog & History */}
         <aside className="lg:col-span-3 space-y-6 no-print">
           <section className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
@@ -121,7 +157,7 @@ export default function Home() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <ScrollArea className="h-[300px] pr-4">
+            <ScrollArea className="h-[250px] pr-4">
               <div className="space-y-2">
                 {filteredProducts.map(product => (
                   <button
@@ -143,26 +179,37 @@ export default function Home() {
 
           <section className="space-y-4 pt-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <History className="w-4 h-4" />
-              Recent Prints
+              <Cloud className="w-4 h-4" />
+              Saved Configurations
             </h3>
-            <div className="space-y-2">
-              {history.length > 0 ? history.map((h, i) => (
-                <div key={i} className="flex items-center gap-3 p-2 rounded-md bg-white border text-xs">
-                  <Printer className="w-3 h-3 text-muted-foreground" />
-                  <div className="flex-1 truncate">{h.productNameEn}</div>
-                  <div className="text-muted-foreground">{h.amount.toFixed(2)} QR</div>
-                </div>
-              )) : (
-                <div className="text-xs text-muted-foreground italic p-4 text-center border rounded-lg bg-white/50">
-                  No print history yet.
-                </div>
-              )}
-            </div>
+            <ScrollArea className="h-[200px] pr-4">
+              <div className="space-y-2">
+                {isLabelsLoading ? (
+                  <div className="flex items-center justify-center p-4">
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : savedLabels && savedLabels.length > 0 ? (
+                  savedLabels.map((label) => (
+                    <button
+                      key={label.id}
+                      onClick={() => selectSavedLabel(label)}
+                      className="w-full flex items-center gap-3 p-3 rounded-lg border bg-accent/5 hover:bg-accent/10 hover:border-accent transition-all text-xs"
+                    >
+                      <Cloud className="w-3 h-3 text-accent shrink-0" />
+                      <div className="flex-1 truncate text-left font-medium">{label.productNameEn}</div>
+                      <div className="text-muted-foreground font-mono">{label.amount.toFixed(2)}</div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="text-xs text-muted-foreground italic p-4 text-center border rounded-lg bg-white/50">
+                    No cloud labels yet.
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
           </section>
         </aside>
 
-        {/* Center: Live Editor */}
         <section className="lg:col-span-5 space-y-6 no-print">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
@@ -180,10 +227,6 @@ export default function Home() {
           <LabelEditor 
             initialData={currentLabel} 
             onChange={setCurrentLabel}
-            onSave={(data) => {
-              // In real app, save to Firestore
-              alert('Saved to Product Library!');
-            }}
             onPrint={handlePrint}
           />
 
@@ -192,15 +235,14 @@ export default function Home() {
               <Sparkles className="w-5 h-5 text-accent" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-accent">Pro Tip: Auto-translation</h4>
+              <h4 className="text-sm font-bold text-accent">Pro Tip: Save to Cloud</h4>
               <p className="text-xs text-accent/80 mt-1 leading-relaxed">
-                Type your product name in English and click the <strong>Auto-Translate</strong> button. Our AI will instantly generate the correct Arabic label text for you.
+                Use the <strong>Save to Cloud</strong> button to keep your custom label configurations. They'll appear in your side library for instant access.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Right: Live Preview */}
         <section className="lg:col-span-4 no-print">
           <div className="sticky top-24 space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2 px-1">
@@ -218,7 +260,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Print Only Output */}
         <div className="hidden print:block print-only">
           <div className="flex items-center justify-center min-h-screen">
              <LabelPreview data={currentLabel} className="border-none shadow-none" />

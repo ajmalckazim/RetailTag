@@ -1,32 +1,40 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { LabelData, LabelSize, LABEL_PRESETS } from '@/types/label';
+import { LabelData, LabelSize, LABEL_PRESETS, LabelInstance } from '@/types/label';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { translateProductName } from '@/ai/flows/translate-product-name';
-import { Languages, RotateCcw, Save, Trash2, Calculator, Printer } from 'lucide-react';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 
 interface LabelEditorProps {
   initialData: LabelData;
   onChange: (data: LabelData) => void;
-  onSave: (data: LabelData) => void;
   onPrint: (data: LabelData) => void;
 }
 
-export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEditorProps) {
+export function LabelEditor({ initialData, onChange, onPrint }: LabelEditorProps) {
   const [data, setData] = useState<LabelData>(initialData);
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+  const db = useFirestore();
+
+  // Sync internal state when external initialData changes (e.g. from history/saved selection)
+  useEffect(() => {
+    setData(initialData);
+  }, [initialData]);
 
   useEffect(() => {
-    // Auto-calculate amount
     const amount = data.weight * data.rate;
-    if (amount !== data.amount) {
+    if (Math.abs(amount - data.amount) > 0.001) {
       handleChange('amount', amount);
     }
   }, [data.weight, data.rate]);
@@ -52,11 +60,34 @@ export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEdi
       handleChange('productNameAr', result.translatedProductName);
       toast({ title: "Translation complete", description: "Arabic name updated successfully." });
     } catch (error) {
-      console.error(error);
       toast({ variant: "destructive", title: "Translation failed", description: "Could not connect to AI service." });
     } finally {
       setIsTranslating(false);
     }
+  };
+
+  const handleSaveLabel = () => {
+    if (!user || !db) {
+      toast({ variant: "destructive", title: "Not authenticated", description: "Please wait for connection..." });
+      return;
+    }
+
+    setIsSaving(true);
+    const storeId = 'default-store';
+    const labelId = doc(collection(db, 'placeholder')).id;
+    const labelRef = doc(db, 'stores', storeId, 'labelInstances', labelId);
+
+    const labelInstance: Partial<LabelInstance> = {
+      ...data,
+      storeId,
+      createdAt: Date.now(),
+      storeMembers: { [user.uid]: 'owner' }
+    };
+
+    setDocumentNonBlocking(labelRef, labelInstance, { merge: true });
+    
+    toast({ title: "Label Saved", description: "Configuration stored in your cloud library." });
+    setIsSaving(false);
   };
 
   return (
@@ -71,15 +102,21 @@ export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEdi
             <Button variant="outline" size="sm" onClick={() => setData(initialData)}>
               <RotateCcw className="w-4 h-4 mr-2" /> Reset
             </Button>
-            <Button variant="default" size="sm" onClick={() => onSave(data)}>
-              <Save className="w-4 h-4 mr-2" /> Save Item
+            <Button 
+              variant="default" 
+              size="sm" 
+              onClick={handleSaveLabel}
+              disabled={isSaving}
+              className="bg-accent hover:bg-accent/90"
+            >
+              <CloudUpload className="w-4 h-4 mr-2" /> 
+              {isSaving ? 'Saving...' : 'Save to Cloud'}
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-6 pt-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Basic Info */}
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Store Name</Label>
@@ -92,7 +129,7 @@ export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEdi
             
             <div className="space-y-2">
               <Label className="flex justify-between">
-                <span>Product Name (English)</span>
+                <span>Product (English)</span>
                 <Button 
                   variant="ghost" 
                   size="sm" 
@@ -112,7 +149,7 @@ export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEdi
             </div>
 
             <div className="space-y-2">
-              <Label>Product Name (Arabic)</Label>
+              <Label>Product (Arabic)</Label>
               <Input
                 dir="rtl"
                 value={data.productNameAr}
@@ -122,11 +159,10 @@ export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEdi
             </div>
           </div>
 
-          {/* Logistics */}
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Weight</Label>
+                <Label>Weight ({data.weightUnit})</Label>
                 <Input
                   type="number"
                   step="0.001"
@@ -135,7 +171,7 @@ export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEdi
                 />
               </div>
               <div className="space-y-2">
-                <Label>Rate (Price/kg)</Label>
+                <Label>Rate (Price/{data.weightUnit})</Label>
                 <Input
                   type="number"
                   step="0.01"
