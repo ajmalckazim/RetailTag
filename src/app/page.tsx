@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LabelData, Product, LABEL_PRESETS } from '@/types/label';
 import { LabelPreview } from '@/components/label/LabelPreview';
 import { LabelEditor } from '@/components/label/LabelEditor';
@@ -22,15 +22,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-// Mock Initial Data
+// Mock Initial Data with static placeholders to avoid hydration mismatch
 const DEFAULT_LABEL: LabelData = {
   storeName: "SAUDIA HYPERMARKET",
   productNameEn: "APPLE GALA FRANCE",
   productNameAr: "تفاح غالا فرنسا",
   weight: 0.985,
   weightUnit: "kg",
-  packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  expiry: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
+  packedOn: "--:--",
+  expiry: "--/--/----",
   rate: 9.50,
   amount: 9.36,
   barcode: "2015090009362",
@@ -49,6 +49,15 @@ export default function Home() {
   const [currentLabel, setCurrentLabel] = useState<LabelData>(DEFAULT_LABEL);
   const [searchQuery, setSearchQuery] = useState('');
   const [history, setHistory] = useState<LabelData[]>([]);
+
+  // Defer date/time calculation until after hydration to prevent mismatch
+  useEffect(() => {
+    setCurrentLabel(prev => ({
+      ...prev,
+      packedOn: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      expiry: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(),
+    }));
+  }, []);
 
   const filteredProducts = MOCK_PRODUCTS.filter(p => 
     p.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
