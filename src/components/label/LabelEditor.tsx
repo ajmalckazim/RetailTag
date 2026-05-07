@@ -1,0 +1,214 @@
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { LabelData, LabelSize, LABEL_PRESETS } from '@/types/label';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { translateProductName } from '@/ai/flows/translate-product-name';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface LabelEditorProps {
+  initialData: LabelData;
+  onChange: (data: LabelData) => void;
+  onSave: (data: LabelData) => void;
+  onPrint: (data: LabelData) => void;
+}
+
+export function LabelEditor({ initialData, onChange, onSave, onPrint }: LabelEditorProps) {
+  const [data, setData] = useState<LabelData>(initialData);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    // Auto-calculate amount
+    const amount = data.weight * data.rate;
+    if (amount !== data.amount) {
+      handleChange('amount', amount);
+    }
+  }, [data.weight, data.rate]);
+
+  const handleChange = (field: keyof LabelData | 'size', value: any) => {
+    const newData = { ...data, [field]: value };
+    setData(newData);
+    onChange(newData);
+  };
+
+  const handleTranslate = async () => {
+    if (!data.productNameEn) {
+      toast({ title: "Product name required", description: "Please enter an English name to translate." });
+      return;
+    }
+
+    setIsTranslating(true);
+    try {
+      const result = await translateProductName({
+        productName: data.productNameEn,
+        targetLanguage: 'Arabic'
+      });
+      handleChange('productNameAr', result.translatedProductName);
+      toast({ title: "Translation complete", description: "Arabic name updated successfully." });
+    } catch (error) {
+      console.error(error);
+      toast({ variant: "destructive", title: "Translation failed", description: "Could not connect to AI service." });
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  return (
+    <Card className="shadow-lg border-primary/10">
+      <CardHeader className="bg-primary/5 pb-4">
+        <div className="flex justify-between items-center">
+          <CardTitle className="text-xl font-headline flex items-center gap-2">
+            <Calculator className="w-5 h-5 text-primary" />
+            Label Configuration
+          </CardTitle>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setData(initialData)}>
+              <RotateCcw className="w-4 h-4 mr-2" /> Reset
+            </Button>
+            <Button variant="default" size="sm" onClick={() => onSave(data)}>
+              <Save className="w-4 h-4 mr-2" /> Save Item
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-6 pt-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Basic Info */}
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Store Name</Label>
+              <Input
+                value={data.storeName}
+                onChange={(e) => handleChange('storeName', e.target.value)}
+                placeholder="Enter store name..."
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="flex justify-between">
+                <span>Product Name (English)</span>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-6 px-2 text-xs text-primary"
+                  onClick={handleTranslate}
+                  disabled={isTranslating}
+                >
+                  <Languages className="w-3 h-3 mr-1" />
+                  {isTranslating ? 'Translating...' : 'Auto-Translate'}
+                </Button>
+              </Label>
+              <Input
+                value={data.productNameEn}
+                onChange={(e) => handleChange('productNameEn', e.target.value)}
+                placeholder="APPLE GALA FRANCE"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Product Name (Arabic)</Label>
+              <Input
+                dir="rtl"
+                value={data.productNameAr}
+                onChange={(e) => handleChange('productNameAr', e.target.value)}
+                placeholder="تفاح غالا فرنسا"
+              />
+            </div>
+          </div>
+
+          {/* Logistics */}
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Weight</Label>
+                <Input
+                  type="number"
+                  step="0.001"
+                  value={data.weight}
+                  onChange={(e) => handleChange('weight', parseFloat(e.target.value) || 0)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Rate (Price/kg)</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={data.rate}
+                  onChange={(e) => handleChange('rate', parseFloat(e.target.value) || 0)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Packed On</Label>
+                <Input
+                  type="text"
+                  value={data.packedOn}
+                  onChange={(e) => handleChange('packedOn', e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Expiry</Label>
+                <Input
+                  type="text"
+                  value={data.expiry}
+                  onChange={(e) => handleChange('expiry', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Item Code / Barcode</Label>
+              <Input
+                value={data.barcode}
+                onChange={(e) => handleChange('barcode', e.target.value)}
+                placeholder="123456789012"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="pt-4 border-t">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+            <div className="space-y-2">
+              <Label>Label Size Preset</Label>
+              <Select
+                value={data.size.id}
+                onValueChange={(id) => {
+                  const preset = LABEL_PRESETS.find(p => p.id === id);
+                  if (preset) handleChange('size', preset);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select size" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LABEL_PRESETS.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="flex gap-4">
+              <div className="flex-1 bg-accent/5 p-4 rounded-lg border border-accent/10">
+                <div className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Total Amount</div>
+                <div className="text-2xl font-bold text-accent">{data.amount.toFixed(2)} QR</div>
+              </div>
+              <Button size="lg" className="px-8 shadow-md hover:shadow-lg transition-all" onClick={() => onPrint(data)}>
+                <Printer className="w-5 h-5 mr-2" /> Print Now
+              </Button>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

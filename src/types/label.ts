@@ -1,0 +1,35 @@
+export type LabelSize = {
+  id: string;
+  name: string;
+  width: number; // mm
+  height: number; // mm
+};
+
+export const LABEL_PRESETS: LabelSize[] = [
+  { id: 'small', name: '2" x 1" (50x25mm)', width: 50, height: 25 },
+  { id: 'standard', name: '3" x 2" (76x50mm)', width: 76, height: 50 },
+  { id: 'large', name: '4" x 3" (100x76mm)', width: 100, height: 76 },
+];
+
+export interface LabelData {
+  storeName: string;
+  productNameEn: string;
+  productNameAr: string;
+  weight: number;
+  weightUnit: string;
+  packedOn: string;
+  expiry: string;
+  rate: number;
+  amount: number;
+  barcode: string;
+  size: LabelSize;
+}
+
+export interface Product {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  rate: number;
+  barcode: string;
+  category?: string;
+}
