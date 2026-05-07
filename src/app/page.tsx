@@ -35,9 +35,11 @@ import {
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import placeholderImages from '@/app/lib/placeholder-images.json';
 
 const DEFAULT_LABEL: LabelData = {
   storeName: "SAUDIA HYPERMARKET",
+  logoUrl: placeholderImages.placeholderImages.find(img => img.id === 'store-logo')?.imageUrl,
   productNameEn: "APPLE GALA FRANCE",
   productNameAr: "تفاح غالا فرنسا",
   weight: 0.985,
@@ -191,7 +193,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl mx-auto w-full p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <main className="flex-1 p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         <aside className="lg:col-span-3 space-y-6 no-print">
           <section className="space-y-4">
@@ -360,7 +362,7 @@ export default function Home() {
               <ArrowRight className="w-4 h-4" />
               Live Output Preview
             </h3>
-            <div className="bg-neutral-200/50 rounded-2xl p-8 flex items-center justify-center min-h-[400px] border-2 border-dashed border-neutral-300 shadow-inner">
+            <div className="bg-neutral-200/50 rounded-2xl p-8 flex items-center justify-center min-h-[400px] border-2 border-dashed border-neutral-300 shadow-inner overflow-auto">
               <LabelPreview data={currentLabel} scale={1.2} />
             </div>
             <div className="text-center">
@@ -379,7 +381,7 @@ export default function Home() {
 
       </main>
 
-      <footer className="border-t py-6 bg-white no-print">
+      <footer className="border-t py-6 bg-white no-print mt-auto">
         <div className="max-w-7xl mx-auto px-6 flex justify-between items-center text-xs text-muted-foreground">
           <p>© 2024 RetailTag Studio. Powered by Google Gemini AI & Firebase.</p>
           <div className="flex gap-4">

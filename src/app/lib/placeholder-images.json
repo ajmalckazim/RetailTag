@@ -1,9 +1,10 @@
+
 {
   "placeholderImages": [
     {
-      "id": "logo",
-      "description": "RetailTag Studio Logo",
-      "imageUrl": "https://picsum.photos/seed/retailtag/200/200",
+      "id": "store-logo",
+      "description": "Default Store Logo",
+      "imageUrl": "https://picsum.photos/seed/saudia/200/200",
       "imageHint": "supermarket logo"
     }
   ]

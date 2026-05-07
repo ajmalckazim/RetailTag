@@ -1,3 +1,4 @@
+
 export type LabelSize = {
   id: string;
   name: string;
@@ -13,6 +14,7 @@ export const LABEL_PRESETS: LabelSize[] = [
 
 export interface LabelData {
   storeName: string;
+  logoUrl?: string;
   productNameEn: string;
   productNameAr: string;
   weight: number;

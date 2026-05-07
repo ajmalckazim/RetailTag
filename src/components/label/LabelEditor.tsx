@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { translateProductName } from '@/ai/flows/translate-product-name';
-import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles, ArrowRight } from 'lucide-react';
+import { Languages, RotateCcw, Save, Trash2, Calculator, Printer, CloudUpload, Smartphone, Sparkles, ArrowRight, Image as ImageIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -156,14 +156,28 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase text-muted-foreground">Store Header</Label>
-              <Input
-                className="font-medium h-9"
-                value={data.storeName}
-                onChange={(e) => handleChange('storeName', e.target.value)}
-                placeholder="Store name..."
-              />
+            <div className="grid grid-cols-1 gap-4">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Store Header</Label>
+                <Input
+                  className="font-medium h-9"
+                  value={data.storeName}
+                  onChange={(e) => handleChange('storeName', e.target.value)}
+                  placeholder="Store name..."
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
+                  <ImageIcon className="w-3 h-3" />
+                  Logo URL
+                </Label>
+                <Input
+                  className="text-[10px] h-9"
+                  value={data.logoUrl || ''}
+                  onChange={(e) => handleChange('logoUrl', e.target.value)}
+                  placeholder="Logo URL..."
+                />
+              </div>
             </div>
             
             <div className="space-y-2">

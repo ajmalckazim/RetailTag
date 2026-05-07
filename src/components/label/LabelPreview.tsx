@@ -1,8 +1,10 @@
+
 "use client";
 
 import React from 'react';
 import { LabelData } from '@/types/label';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 interface LabelPreviewProps {
   data: LabelData;
@@ -30,8 +32,21 @@ export function LabelPreview({ data, scale = 1, className }: LabelPreviewProps) 
       }}
     >
       {/* Header */}
-      <div className="text-center border-b border-black pb-1 mb-1">
-        <h2 className="font-bold uppercase tracking-wider text-[1.2em]">{data.storeName}</h2>
+      <div className="flex items-center gap-2 border-b border-black pb-2 mb-1">
+        {data.logoUrl && (
+          <div className="relative shrink-0" style={{ width: `${pxWidth * 0.15}px`, height: `${pxWidth * 0.15}px` }}>
+            <Image
+              src={data.logoUrl}
+              alt="Logo"
+              fill
+              className="object-contain"
+              data-ai-hint="supermarket logo"
+            />
+          </div>
+        )}
+        <div className="flex-1 text-center">
+          <h2 className="font-bold uppercase tracking-wider text-[1.2em] leading-tight">{data.storeName}</h2>
+        </div>
       </div>
 
       {/* Product Name Bilingual */}
