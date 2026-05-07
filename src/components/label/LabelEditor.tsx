@@ -108,52 +108,7 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
       </CardHeader>
       
       <CardContent className="space-y-6 pt-6">
-        {/* TOP COMMAND BAR: TOTAL, SIZE, AND NEXT BUTTON */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-accent/5 p-4 rounded-2xl border border-accent/10 shadow-inner">
-          <div className="md:col-span-5 flex flex-col justify-center">
-            <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Estimated Total</div>
-            <div className="text-4xl font-black text-accent flex items-baseline gap-2">
-              {data.amount.toFixed(2)} 
-              <span className="text-sm font-bold opacity-60">QR</span>
-            </div>
-            <div className="text-[10px] text-muted-foreground uppercase mt-1">
-              {data.rate.toFixed(2)} × {data.weight.toFixed(3)}
-            </div>
-          </div>
-          
-          <div className="md:col-span-3 flex flex-col justify-center border-l border-accent/10 pl-4">
-            <Label className="text-[10px] font-black uppercase text-muted-foreground mb-2">Label Size</Label>
-            <Select
-              value={data.size.id}
-              onValueChange={(id) => {
-                const preset = LABEL_PRESETS.find(p => p.id === id);
-                if (preset) handleChange('size', preset);
-              }}
-            >
-              <SelectTrigger className="h-9 bg-white border-accent/20 text-xs">
-                <SelectValue placeholder="Size" />
-              </SelectTrigger>
-              <SelectContent>
-                {LABEL_PRESETS.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="md:col-span-4 flex items-center pl-2">
-            <Button 
-              size="lg" 
-              className="w-full h-full bg-primary hover:bg-primary/90 text-white font-black shadow-lg transition-all group"
-              onClick={() => onPrint(data)}
-            >
-              <Printer className="w-5 h-5 mr-2" />
-              NEXT: PRINT
-              <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </div>
-        </div>
-
+        {/* INPUT FIELDS AREA */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4">
@@ -258,6 +213,52 @@ export function LabelEditor({ initialData, onChange, onPrint, onSaveLocal }: Lab
                 />
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* BOTTOM COMMAND BAR: TOTAL, SIZE, AND NEXT BUTTON (NOW AT THE BOTTOM) */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 bg-accent/5 p-4 rounded-2xl border border-accent/10 shadow-inner">
+          <div className="md:col-span-5 flex flex-col justify-center">
+            <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Estimated Total</div>
+            <div className="text-4xl font-black text-accent flex items-baseline gap-2">
+              {data.amount.toFixed(2)} 
+              <span className="text-sm font-bold opacity-60">QR</span>
+            </div>
+            <div className="text-[10px] text-muted-foreground uppercase mt-1">
+              {data.rate.toFixed(2)} × {data.weight.toFixed(3)}
+            </div>
+          </div>
+          
+          <div className="md:col-span-3 flex flex-col justify-center border-l border-accent/10 pl-4">
+            <Label className="text-[10px] font-black uppercase text-muted-foreground mb-2">Label Size</Label>
+            <Select
+              value={data.size.id}
+              onValueChange={(id) => {
+                const preset = LABEL_PRESETS.find(p => p.id === id);
+                if (preset) handleChange('size', preset);
+              }}
+            >
+              <SelectTrigger className="h-9 bg-white border-accent/20 text-xs">
+                <SelectValue placeholder="Size" />
+              </SelectTrigger>
+              <SelectContent>
+                {LABEL_PRESETS.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="md:col-span-4 flex items-center pl-2">
+            <Button 
+              size="lg" 
+              className="w-full h-full bg-primary hover:bg-primary/90 text-white font-black shadow-lg transition-all group"
+              onClick={() => onPrint(data)}
+            >
+              <Printer className="w-5 h-5 mr-2" />
+              NEXT: PRINT
+              <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+            </Button>
           </div>
         </div>
 
